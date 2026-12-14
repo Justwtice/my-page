@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>一只风筝的四道关</title>
+<style>
+:root{
+  --paper:#F3E9D2; --red:#C8322B; --blue:#2C6E7C; --yellow:#E4AF35; --black:#1B1A18;
+  --serif:'Noto Serif SC','Songti SC','STSong',serif;
+  --sans:'Noto Sans SC','PingFang SC','Hiragino Sans GB',sans-serif;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b0a08;}
+body{font-family:var(--sans);color:var(--paper);}
+#app{position:relative;width:100%;max-width:540px;margin:0 auto;height:100vh;height:100dvh;overflow:hidden;
+  background:radial-gradient(120% 80% at 50% 0%,#221d17 0%,#141009 55%,#0b0a08 100%);}
+
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;padding:56px 22px 104px;overflow-y:auto;
+  opacity:0;pointer-events:none;transform:translateY(16px);transition:opacity .45s ease,transform .45s ease;}
+.screen.on{opacity:1;pointer-events:auto;transform:translateY(0);}
+
+.hud{position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:center;gap:8px;z-index:20;}
+.hud i{width:6px;height:6px;border-radius:50%;background:rgba(243,233,210,.22);transition:.3s;}
+.hud i.on{width:22px;border-radius:3px;background:var(--red);}
+
+.kicker{font-size:11px;letter-spacing:.16em;color:#8d7d63;margin:0 0 14px;}
+h1{font-family:var(--serif);font-size:44px;line-height:1.2;font-weight:900;margin:0 0 16px;letter-spacing:.02em;}
+h2{font-family:var(--serif);font-size:23px;line-height:1.4;font-weight:700;margin:0 0 10px;padding-right:34px;}
+.tag{display:inline-block;align-self:flex-start;font-size:11px;letter-spacing:.18em;color:var(--red);
+  border:1px solid rgba(200,50,43,.55);border-radius:2px;padding:3px 8px;margin-bottom:14px;}
+.hint{font-size:13px;line-height:1.75;color:#9d8f78;margin:0 0 10px;}
+.sub{font-size:13.5px;line-height:1.95;color:#a6977e;margin:0 0 22px;}
+.info{position:absolute;top:50px;right:20px;width:28px;height:28px;border-radius:50%;
+  border:1px solid rgba(243,233,210,.22);color:#9d8f78;font-size:13px;display:flex;align-items:center;
+  justify-content:center;cursor:pointer;background:transparent;font-family:var(--serif);z-index:10;}
+
+/* ===== 开屏 ===== */
+#s0{justify-content:center;}
+.wind{position:absolute;inset:0;overflow:hidden;pointer-events:none;}
+.wind span{position:absolute;height:1px;width:120px;background:linear-gradient(90deg,transparent,rgba(244,232,206,.38),transparent);
+  animation:drift linear infinite;}
+@keyframes drift{from{transform:translateX(-140px) translateY(0);}to{transform:translateX(560px) translateY(-40px);}}
+.btn{font-family:var(--sans);font-size:15px;font-weight:500;letter-spacing:.06em;color:var(--paper);
+  background:var(--red);border:none;border-radius:2px;padding:0 22px;height:48px;width:100%;cursor:pointer;
+  transition:transform .12s,background .2s;}
+.btn:active{transform:scale(.985);}
+.btn[disabled]{background:rgba(243,233,210,.09);color:#6d6252;cursor:default;}
+.btn.ghost{background:transparent;border:1px solid rgba(243,233,210,.28);color:var(--paper);}
+.foot{font-size:11.5px;color:#6d6252;letter-spacing:.08em;margin:16px 0 0;text-align:center;}
+.nextbar{position:absolute;left:22px;right:22px;bottom:24px;}
+
+.statrow{display:flex;gap:14px;margin:0 0 30px;flex-wrap:wrap;}
+.stat{border-left:2px solid rgba(200,50,43,.7);padding-left:9px;}
+.stat b{display:block;font-family:var(--serif);font-size:17px;font-weight:700;color:var(--paper);line-height:1.2;}
+.stat span{font-size:10px;color:#7d7059;letter-spacing:.04em;}
+
+/* ===== 第一关 ===== */
+.bamboo-pick{display:flex;flex-direction:column;gap:10px;margin:14px 0 0;}
+.pick{border:1px solid rgba(243,233,210,.16);background:rgba(243,233,210,.04);border-radius:3px;
+  padding:15px 16px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:.2s;}
+.pick b{font-family:var(--serif);font-size:16px;font-weight:700;color:#cfc0a4;}
+.pick i{font-style:normal;font-size:11px;color:#7d7059;}
+.pick.ok{border-color:#4e7d4a;background:rgba(78,125,74,.16);}
+.pick.bad{border-color:var(--red);animation:shake .32s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.feedback{font-size:12.5px;line-height:1.85;color:#a6977e;margin:14px 0 0;min-height:46px;}
+
+.bamboo-wrap{position:relative;display:flex;flex-direction:column;justify-content:center;gap:22px;flex:1;padding-top:18px;}
+#knifeTxt{font-size:12px;color:#9d8f78;letter-spacing:.1em;text-align:center;margin-bottom:10px;}
+#knifeTxt.done{color:var(--red);}
+.bamboo{position:relative;height:40px;border-radius:4px;background:linear-gradient(180deg,#6b5a34,#4a3f26);touch-action:none;cursor:grab;}
+.bamboo-fill{position:absolute;inset:0;width:0;border-radius:4px;background:linear-gradient(180deg,#e0c98e,#bfa465);transition:width .12s linear;}
+.bamboo .node{position:absolute;top:0;bottom:0;width:3px;background:rgba(20,17,14,.45);z-index:2;}
+.shavings{position:absolute;inset:-20px 0;pointer-events:none;}
+.shaving{position:absolute;width:4px;height:1.5px;background:#d8bd82;border-radius:1px;animation:fly .7s ease-out forwards;}
+@keyframes fly{to{transform:translate(var(--dx),var(--dy)) rotate(var(--rot));opacity:0;}}
+.frame-reveal{opacity:0;transform:scale(.96);transition:.6s ease;height:0;overflow:hidden;}
+.frame-reveal.show{opacity:1;transform:scale(1);height:150px;}
+.meter{display:flex;align-items:center;gap:10px;font-size:12px;color:#8d7d63;letter-spacing:.06em;}
+.meter-bar{flex:1;height:3px;background:rgba(243,233,210,.12);border-radius:2px;overflow:hidden;}
+.meter-bar i{display:block;height:100%;width:0;background:var(--red);transition:width .12s linear;}
+
+/* ===== 第二关 ===== */
+.mats{display:flex;gap:8px;margin:4px 0 12px;}
+.mat{flex:1;background:rgba(243,233,210,.05);border:1px solid rgba(243,233,210,.16);border-radius:2px;
+  padding:11px 4px;text-align:center;cursor:pointer;transition:.2s;}
+.mat b{display:block;font-family:var(--serif);font-size:17px;font-weight:700;color:#cfc0a4;}
+.mat span{display:block;font-size:10px;color:#7d7059;margin-top:3px;letter-spacing:.04em;}
+.mat.on{border-color:var(--red);background:rgba(200,50,43,.12);}
+.mat.on b{color:var(--paper);}
+.matnote{font-size:12px;line-height:1.8;color:#9d8f78;margin:0 0 8px;min-height:38px;}
+.paste-stage{position:relative;flex:1;display:flex;align-items:center;justify-content:center;touch-action:none;min-height:280px;}
+.frame-box{position:relative;width:180px;height:238px;}
+.frame-box svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;}
+.cloth{opacity:0;transition:opacity .5s;}
+.pasted .cloth{opacity:1;}
+.paper{position:absolute;left:50%;top:80%;width:164px;height:216px;margin-left:-82px;margin-top:-108px;
+  clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);background:rgba(246,238,215,.62);
+  cursor:grab;z-index:5;touch-action:none;}
+.paper::after{content:'';position:absolute;inset:0;background:
+  repeating-linear-gradient(90deg,rgba(20,17,14,.05) 0 1px,transparent 1px 5px);}
+.paper.paper-zhi{background:rgba(230,210,166,.72);}
+.paper.paper-chou{background:rgba(250,247,238,.74);}
+
+/* ===== 第三关 ===== */
+.paint-stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:270px;}
+#kiteSvg{width:220px;height:290px;overflow:visible;}
+#kiteSvg .region{cursor:pointer;transition:fill .18s;}
+.palette{display:flex;gap:10px;margin:2px 0 12px;}
+.sw{width:36px;height:36px;border-radius:50%;border:2px solid transparent;cursor:pointer;position:relative;transition:.18s;}
+.sw.on{border-color:var(--paper);transform:scale(1.08);}
+.sw.on::after{content:'';position:absolute;inset:-6px;border-radius:50%;border:1px solid rgba(243,233,210,.35);}
+.means{display:flex;gap:8px;margin-bottom:8px;}
+.means button{flex:1;height:34px;font-size:12px;font-family:var(--sans);letter-spacing:.04em;
+  background:rgba(243,233,210,.05);border:1px solid rgba(243,233,210,.16);color:#a6977e;border-radius:2px;cursor:pointer;}
+.means button.on{border-color:var(--red);color:var(--paper);background:rgba(200,50,43,.14);}
+.meanDesc{font-size:12px;line-height:1.8;color:#8d7d63;margin:0;min-height:36px;}
+
+/* ===== 第四关 ===== */
+#s4{padding-bottom:96px;}
+.play{position:relative;flex:1;margin-top:10px;touch-action:none;overflow:hidden;min-height:340px;}
+.sky{position:absolute;inset:0;border-radius:4px;
+  background:linear-gradient(180deg,#1d2b33 0%,#274450 45%,#3a5f60 78%,#5b6f4e 100%);overflow:hidden;}
+.cloud{position:absolute;height:2px;border-radius:2px;background:rgba(243,233,210,.16);animation:cloudmove linear infinite;}
+@keyframes cloudmove{from{transform:translateX(-160px);}to{transform:translateX(600px);}}
+.string{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;}
+.track{position:absolute;left:50%;top:8%;bottom:8%;width:56px;margin-left:-28px;
+  border:1px dashed rgba(243,233,210,.18);border-radius:28px;background:rgba(11,10,8,.35);}
+.band{position:absolute;left:-1px;right:-1px;height:20%;border-radius:6px;border:1px solid rgba(228,175,53,.6);
+  background:linear-gradient(180deg,rgba(228,175,53,.06),rgba(228,175,53,.22),rgba(228,175,53,.06));transition:top .06s linear;}
+.marker{position:absolute;left:50%;width:44px;height:44px;margin-left:-22px;margin-top:-22px;z-index:3;
+  filter:drop-shadow(0 4px 10px rgba(0,0,0,.5));}
+.gauge{position:absolute;left:10px;bottom:10px;right:10px;display:flex;align-items:center;gap:10px;
+  font-size:11px;color:rgba(243,233,210,.75);letter-spacing:.06em;}
+.gauge .lives{display:flex;gap:4px;}
+.gauge .lives i{width:12px;height:2px;background:var(--red);border-radius:1px;}
+.gauge .lives i.off{background:rgba(243,233,210,.2);}
+.flybar{flex:1;height:3px;background:rgba(243,233,210,.16);border-radius:2px;overflow:hidden;}
+.flybar i{display:block;height:100%;width:0;background:var(--yellow);}
+#flyMsg{position:absolute;left:0;right:0;top:40%;text-align:center;font-family:var(--serif);font-size:20px;
+  font-weight:700;color:var(--paper);opacity:0;transition:.3s;text-shadow:0 2px 12px rgba(0,0,0,.7);z-index:5;padding:0 16px;line-height:1.7;}
+#flyMsg.show{opacity:1;}
+
+/* ===== 第五关 ===== */
+.hscroll{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 0 12px;
+  -webkit-overflow-scrolling:touch;scrollbar-width:none;}
+.hscroll::-webkit-scrollbar{display:none;}
+.icard{flex:0 0 78%;scroll-snap-align:center;background:rgba(243,233,210,.055);border:1px solid rgba(243,233,210,.12);
+  border-radius:3px;padding:20px 18px;display:flex;flex-direction:column;}
+.icard .num{font-family:var(--serif);font-size:42px;font-weight:900;color:var(--red);line-height:1;}
+.icard .unit{font-size:12px;color:#8d7d63;margin-bottom:12px;letter-spacing:.06em;}
+.icard .ttl{font-family:var(--serif);font-size:16.5px;font-weight:700;margin-bottom:8px;}
+.icard p{font-size:12.5px;line-height:1.85;color:#a6977e;margin:0;}
+.src{font-size:10.5px;color:#5f5645;line-height:1.6;margin-top:auto;padding-top:12px;}
+.tlabel{font-size:11px;letter-spacing:.16em;color:#8d7d63;margin:8px 0 0;}
+.timeline{display:flex;overflow-x:auto;padding:12px 0 2px;scrollbar-width:none;}
+.timeline::-webkit-scrollbar{display:none;}
+.tnode{flex:0 0 148px;position:relative;padding-top:20px;}
+.tnode::before{content:'';position:absolute;top:6px;left:0;right:0;height:1px;background:rgba(243,233,210,.16);}
+.tnode::after{content:'';position:absolute;top:3px;left:0;width:7px;height:7px;border-radius:50%;background:var(--red);}
+.tnode b{display:block;font-size:12px;color:var(--red);letter-spacing:.04em;margin-bottom:5px;font-weight:500;}
+.tnode p{font-size:11px;line-height:1.7;color:#8d7d63;margin:0;padding-right:12px;}
+
+/* ===== 第六屏 ===== */
+.card-stage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;}
+#cardCanvas{width:74%;max-width:280px;border-radius:2px;box-shadow:0 18px 50px rgba(0,0,0,.55);}
+.savehint{font-size:11.5px;color:#8d7d63;letter-spacing:.06em;text-align:center;line-height:1.7;}
+.row2{display:flex;gap:10px;width:100%;}
+.row2 .btn{flex:1;height:46px;font-size:13px;}
+
+/* ===== 知识抽屉 ===== */
+.sheet{position:absolute;inset:0;z-index:30;background:rgba(8,7,6,.62);opacity:0;pointer-events:none;transition:.3s;}
+.sheet.on{opacity:1;pointer-events:auto;}
+.sheet-in{position:absolute;left:0;right:0;bottom:0;max-height:78%;overflow-y:auto;background:#181310;
+  border-top:1px solid rgba(243,233,210,.14);border-radius:10px 10px 0 0;padding:24px 22px 28px;
+  transform:translateY(24px);transition:.3s;}
+.sheet.on .sheet-in{transform:none;}
+.sheet h3{font-family:var(--serif);font-size:19px;font-weight:700;margin:0 0 14px;}
+.sheet p{font-size:13px;line-height:1.95;color:#a6977e;margin:0 0 10px;}
+.sheet p b{color:#cfc0a4;font-weight:500;}
+.sheet .q{color:var(--yellow);font-family:var(--serif);font-size:14px;}
+.sheet .src{font-size:10.5px;color:#5f5645;margin-top:14px;line-height:1.7;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="hud" id="hud">
+    <i data-i="1"></i><i data-i="2"></i><i data-i="3"></i><i data-i="4"></i>
+  </div>
+
+  <!-- ===== 视图：开屏 ===== -->
+  <section class="screen on" id="s0">
+    <div class="wind" id="wind"></div>
+    <p class="kicker">国家级非物质文化遗产 · 潍坊风筝制作技艺</p>
+    <h1>一只风筝<br>的四道关</h1>
+    <p class="sub">扎 · 糊 · 绘 · 放<br>两千四百年前，第一只风筝从潍坊起飞。<br>今天你手上这根竹，是它的起点。</p>
+    <div class="statrow">
+      <div class="stat"><b>2006</b><span>首批国家级非遗</span></div>
+      <div class="stat"><b>36 道</b><span>工序做一只</span></div>
+      <div class="stat"><b>70%</b><span>全球风筝产自潍坊</span></div>
+    </div>
+    <button class="btn" onclick="go(1)">上手做一只</button>
+    <p class="foot">手指就是工具：选竹、削竹、裱糊、上色、放线</p>
+  </section>
+
+  <!-- ===== 视图：第一关 扎 ===== -->
+  <section class="screen" id="s1">
+    <span class="tag">第一关 · 扎</span>
+    <button class="info" onclick="openSheet(1)">i</button>
+    <h2 id="h1h2">选竹：三年生的毛竹才服手</h2>
+    <p class="hint" id="h1txt">三根竹条摆在案上，挑一根弯不断的</p>
+
+    <div class="bamboo-pick" id="bambooPick">
+      <div class="pick" data-k="new"><b>当年新竹</b><i>皮色青亮</i></div>
+      <div class="pick" data-k="old"><b>虫蛀老竹</b><i>颜色发暗</i></div>
+      <div class="pick" data-k="right"><b>三年生毛竹</b><i>竹节均匀</i></div>
+    </div>
+    <p class="feedback" id="pickFb"></p>
+
+    <div class="bamboo-wrap" id="bambooWrap" style="display:none">
+      <div id="knifeTxt">← 用手指在这根竹条上来回削 →</div>
+      <div class="bamboo" id="bamboo">
+        <div class="bamboo-fill" id="bambooFill"></div>
+        <div class="node" style="left:20%"></div>
+        <div class="node" style="left:45%"></div>
+        <div class="node" style="left:70%"></div>
+        <div class="shavings" id="shavings"></div>
+      </div>
+      <div class="meter">
+        <div class="meter-bar"><i id="m1"></i></div>
+        <span id="m1txt">0%</span>
+      </div>
+      <div class="frame-reveal" id="frameReveal">
+        <svg viewBox="0 0 240 150" width="100%" height="150">
+          <g fill="none" stroke="#c8ab6d" stroke-width="2" stroke-linecap="round">
+            <path id="p1" d="M120 10 L40 70 L120 130 L200 70 Z"/>
+            <path id="p2" d="M120 10 L120 130 M40 70 L200 70"/>
+            <path id="p3" d="M120 130 C130 140 110 146 120 150"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <div class="nextbar">
+      <button class="btn" id="n1" disabled onclick="go(2)">削到 100% 才弯得出骨架</button>
+    </div>
+  </section>
+
+  <!-- ===== 视图：第二关 糊 ===== -->
+  <section class="screen" id="s2">
+    <span class="tag">第二关 · 糊</span>
+    <button class="info" onclick="openSheet(2)">i</button>
+    <h2>糊：绢、纸、绸，选一样</h2>
+    <p class="hint">糊蜻蜓用绢，糊龙青鱼尾巴用绸——面料决定它飞起来的脾气</p>
+    <div class="mats">
+      <div class="mat on" data-mat="juan"><b>绢</b><span>轻薄透光</span></div>
+      <div class="mat" data-mat="zhi"><b>宣纸</b><span>脆，易破</span></div>
+      <div class="mat" data-mat="chou"><b>绸</b><span>抗风，耐抖</span></div>
+    </div>
+    <p class="matnote" id="matNote">绢比纸透，翅膀才活；糊蜻蜓用绢，是潍坊的老做法。</p>
+    <div class="paste-stage" id="pasteStage">
+      <div class="frame-box" id="frameBox">
+        <svg viewBox="0 0 190 250">
+          <path class="cloth" id="cloth" d="M95 5 L185 125 L95 245 L5 125 Z" fill="rgba(246,238,215,.75)"/>
+          <g fill="none" stroke="#c8ab6d" stroke-width="1.6" opacity=".9">
+            <path d="M95 5 L185 125 L95 245 L5 125 Z"/>
+            <path d="M95 5 L95 245 M5 125 L185 125"/>
+          </g>
+        </svg>
+      </div>
+      <div class="paper" id="paper"></div>
+    </div>
+    <div class="nextbar">
+      <button class="btn" id="n2" disabled onclick="go(3)">把面料拖到骨架上再糊住</button>
+    </div>
+  </section>
+
+  <!-- ===== 视图：第三关 绘 ===== -->
+  <section class="screen" id="s3">
+    <span class="tag">第三关 · 绘</span>
+    <button class="info" onclick="openSheet(3)">i</button>
+    <h2>绘：杨家埠的块色</h2>
+    <p class="hint">选一个颜色，点风筝的区块上色。块色重抹，是潍坊的老规矩</p>
+    <div class="paint-stage">
+      <svg id="kiteSvg" viewBox="0 0 230 300">
+        <g id="kiteG">
+          <path class="region" data-k="0" d="M115 8 L15 118 L115 118 Z" fill="#F3E9D2" stroke="#1B1A18" stroke-width="2.5" stroke-linejoin="round"/>
+          <path class="region" data-k="1" d="M115 8 L215 118 L115 118 Z" fill="#F3E9D2" stroke="#1B1A18" stroke-width="2.5" stroke-linejoin="round"/>
+          <path class="region" data-k="2" d="M15 118 L115 238 L115 118 Z" fill="#F3E9D2" stroke="#1B1A18" stroke-width="2.5" stroke-linejoin="round"/>
+          <path class="region" data-k="3" d="M215 118 L115 238 L115 118 Z" fill="#F3E9D2" stroke="#1B1A18" stroke-width="2.5" stroke-linejoin="round"/>
+          <path class="region" data-k="4" d="M115 238 L107 268 L123 268 Z" fill="#F3E9D2" stroke="#1B1A18" stroke-width="2.5" stroke-linejoin="round"/>
+          <path class="region" data-k="4" d="M115 272 L105 296 L125 296 Z" fill="#F3E9D2" stroke="#1B1A18" stroke-width="2.5" stroke-linejoin="round"/>
+          <g stroke="#1B1A18" stroke-width="1.6" opacity=".55" fill="none">
+            <path d="M115 8 L115 238 M15 118 L215 118"/>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="palette">
+      <div class="sw on" style="background:#C8322B" data-c="#C8322B"></div>
+      <div class="sw" style="background:#2C6E7C" data-c="#2C6E7C"></div>
+      <div class="sw" style="background:#E4AF35" data-c="#E4AF35"></div>
+      <div class="sw" style="background:#1B1A18" data-c="#1B1A18"></div>
+      <div class="sw" style="background:#F3E9D2;border-color:rgba(243,233,210,.3)" data-c="#F3E9D2"></div>
+    </div>
+    <div class="means">
+      <button class="on" data-m="松鹤延年">松鹤延年</button>
+      <button data-m="双蝶共舞">双蝶共舞</button>
+      <button data-m="连年有余">连年有余</button>
+    </div>
+    <p class="meanDesc" id="meanDesc">松与鹤都是长寿的意象，老画上最常见的祝寿词。</p>
+    <div class="nextbar">
+      <button class="btn" id="n3" disabled onclick="go(4)">至少涂满三块再放它上天</button>
+    </div>
+  </section>
+
+  <!-- ===== 视图：第四关 放 ===== -->
+  <section class="screen" id="s4">
+    <span class="tag">第四关 · 放</span>
+    <button class="info" onclick="openSheet(4)">i</button>
+    <h2>放：风大收线，风小放线</h2>
+    <p class="hint">上下拖动屏幕控制高度，把风筝保持在金色风带里，撑住 12 秒</p>
+    <div class="play" id="play">
+      <div class="sky" id="sky"></div>
+      <svg class="string" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path id="stringPath" d="M50 100 L50 50" fill="none" stroke="rgba(243,233,210,.55)" stroke-width="0.4" stroke-dasharray="1.4 1.2"/>
+      </svg>
+      <div class="track">
+        <div class="band" id="band"></div>
+        <div class="marker" id="marker">
+          <svg viewBox="0 0 100 100" width="44" height="44">
+            <path id="mkA" d="M50 4 L6 52 L50 52 Z" fill="#C8322B" stroke="#F3E9D2" stroke-width="2"/>
+            <path id="mkB" d="M50 4 L94 52 L50 52 Z" fill="#E4AF35" stroke="#F3E9D2" stroke-width="2"/>
+            <path id="mkC" d="M6 52 L50 96 L50 52 Z" fill="#2C6E7C" stroke="#F3E9D2" stroke-width="2"/>
+            <path id="mkD" d="M94 52 L50 96 L50 52 Z" fill="#F3E9D2" stroke="#F3E9D2" stroke-width="2"/>
+          </svg>
+        </div>
+      </div>
+      <div class="gauge">
+        <span class="lives" id="lives"><i></i><i></i><i></i></span>
+        <div class="flybar"><i id="flyProg"></i></div>
+        <span id="windVal">风 3 级</span>
+      </div>
+      <div id="flyMsg"></div>
+    </div>
+    <div class="nextbar">
+      <button class="btn" id="n4" disabled onclick="go(5)">把它放上去，才看得见它的第二人生</button>
+    </div>
+  </section>
+
+  <!-- ===== 视图：第二人生 ===== -->
+  <section class="screen" id="s5">
+    <span class="tag">后记 · 两创</span>
+    <h2>一只风筝，现在能怎么活</h2>
+    <p class="hint">左右滑动看它今天的四个去处</p>
+    <div class="hscroll">
+      <article class="icard">
+        <div class="num">60<span style="font-size:20px">+</span></div>
+        <div class="unit">个 IP 联名</div>
+        <div class="ttl">从庙会走向货架</div>
+        <p>松鹤延年、双蝶共舞的纹样，印在茶饮杯、炸鸡包装和国潮礼盒上；潍坊风筝已与 60 余个国内外 IP 合作，相关话题全网曝光 2.3 亿次。</p>
+        <div class="src">数据来源：潍坊日报</div>
+      </article>
+      <article class="icard">
+        <div class="num">2<span style="font-size:20px">cm</span></div>
+        <div class="unit">最小的那只风筝</div>
+        <div class="ttl">从百米巨龙到掌心</div>
+        <p>传承人把百米龙头蜈蚣缩到 2 厘米，做成冰箱贴、风铃、可佩戴饰品——不能飞了，但能天天戴着；反过来，手里最大的能做到 300 米。</p>
+        <div class="src">数据来源：中国网儒学、中新网山东</div>
+      </article>
+      <article class="icard">
+        <div class="num">3<span style="font-size:20px">亿</span></div>
+        <div class="unit">元 · 一个村的年销售额</div>
+        <div class="ttl">王家庄子的 200 多家厂</div>
+        <p>全村 4700 多人有一半以上做风筝，从铝扣、风筝轮到布料印染足不出村，带动就业 6000 余人，被称为"中国风筝产业第一村"。</p>
+        <div class="src">数据来源：人民日报海外版</div>
+      </article>
+      <article class="icard">
+        <div class="num">70<span style="font-size:20px">%</span></div>
+        <div class="unit">全球风筝产自潍坊</div>
+        <div class="ttl">手作进了产业链</div>
+        <p>碳纤维替竹骨、数码印花替手绘、激光切割替手工开料。36 道工序里被换掉的是材料，被守住的是对称、平整、传神、高远。</p>
+        <div class="src">数据来源：人民日报海外版、潍坊国际风筝会</div>
+      </article>
+    </div>
+    <p class="tlabel">一条线，串了六百多年</p>
+    <div class="timeline">
+      <div class="tnode"><b>1369</b><p>明洪武二年，杨氏自四川迁入潍县，画艺随之落地</p></div>
+      <div class="tnode"><b>清中晚期</b><p>"画店百家，年画千种，画版上万"，杨家埠成北方年画重镇</p></div>
+      <div class="tnode"><b>2006</b><p>潍坊风筝、杨家埠木版年画同批进入首批国家级非遗名录</p></div>
+      <div class="tnode"><b>2019</b><p>百年画店"和兴永"第十三代杨乃东被评为省级代表性传承人</p></div>
+      <div class="tnode"><b>现在</b><p>80 后杨科委接棒刻版套印，风筝卖到 60 多个国家</p></div>
+    </div>
+    <div class="nextbar">
+      <button class="btn" onclick="go(6)">收下我的那只纸鸢</button>
+    </div>
+  </section>
+
+  <!-- ===== 视图：纸鸢卡 ===== -->
+  <section class="screen" id="s6">
+    <div class="card-stage">
+      <canvas id="cardCanvas" width="750" height="1240"></canvas>
+      <p class="savehint">长按图片保存到相册<br>编号是这只风筝的身份证，做完就固定了</p>
+    </div>
+    <div class="nextbar">
+      <div class="row2">
+        <button class="btn ghost" onclick="location.reload()">重做一只</button>
+        <button class="btn" id="dlBtn">保存图片</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 知识抽屉 ===== -->
+  <div class="sheet" id="sheet" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet-in">
+      <h3 id="sheetTitle"></h3>
+      <div id="sheetBody"></div>
+      <button class="btn" style="margin-top:16px;height:44px" onclick="closeSheet()">知道了</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ========== 全局状态 ========== */
+const S = {
+  bamboo:'', mat:'juan',
+  colors:{0:'#F3E9D2',1:'#F3E9D2',2:'#F3E9D2',3:'#F3E9D2',4:'#F3E9D2'},
+  painted:new Set(), cur:'#C8322B', meaning:'松鹤延年',
+  code:'AMA-' + Math.floor(1000 + Math.random()*8999)
+};
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+function buzz(ms){ if (navigator.vibrate){ try{ navigator.vibrate(ms||8);}catch(e){} } }
+
+/* ========== 视图切换 ========== */
+function go(n){
+  $$('.screen').forEach(el => el.classList.remove('on'));
+  const el = document.getElementById('s'+n);
+  if (el){ el.classList.add('on'); el.scrollTop = 0; }
+  $$('#hud i').forEach(i => i.classList.toggle('on', Number(i.dataset.i) === n));
+  if (n === 6) drawCard();
+  if (n === 4) startFly(); else stopFly();
+}
+window.go = go;
+
+/* ========== 知识抽屉 ========== */
+const KNOW = {
+  1:{t:'扎 · 竹骨里的规矩',
+     h:'<p>一只潍坊风筝要过 <b>36 道工序</b>，核心是"扎、糊、绘、放"四艺。扎是第一步：选竹、破竹、削条、烤骨、扎架。</p>' +
+       '<p>竹材讲究 <b>三年以上的毛竹</b>——太嫩没韧性，一弯就裂；太老纤维糠了，削不动也吃不住力。骨架必须左右对称，硬翅、软翅各有扎法。</p>' +
+       '<p class="q">"扎要对称、糊要平整、绘要传神、放要高远。"</p>' +
+       '<div class="src">资料来源：中国非物质文化遗产网、潍坊国际风筝会综合服务中心</div>'},
+  2:{t:'糊 · 一张纸的脾气',
+     h:'<p>糊，是按风筝的形状挑面料：糊蜻蜓用 <b>绢</b>，因为绢比纸透，翅膀才活得起来；糊龙青鱼时尾部用 <b>绸</b>，放飞时便于迎风抖动。</p>' +
+       '<p>老艺人还有一句印画的口诀：<span class="q">"干巴巴，密乎乎，四外不沾是好的"</span>——纸面要平整、浆糊要匀、边缘不能起翘。</p>' +
+       '<p>今天的风筝，防雨绸、尼龙布已经替掉了大部分纸面，耐候、耐用，但"平"这一条没变。</p>' +
+       '<div class="src">资料来源：中国非物质文化遗产网、潍坊日报</div>'},
+  3:{t:'绘 · 年画与风筝同村',
+     h:'<p>杨家埠有句老话："家家会点染、户户善丹青、个个擅扎鸢。"年画和风筝在同一个村子里长起来，用的是同一套颜色。</p>' +
+       '<p>杨家埠年画的脾气是 <b>构图饱满、造型夸张、线条简练、色彩艳丽</b>，以大红大绿为主调，重笔浓抹，不追求雅致，追求一眼认出。</p>' +
+       '<p>纹样都在说话：松鹤延年说寿，双蝶共舞说姻缘，连年有余说丰足。</p>' +
+       '<div class="src">资料来源：人民网文化频道、新华网</div>'},
+  4:{t:'放 · 手上的一根线',
+     h:'<p>放风筝不是撒手就跑。<b>风大收线，风小放线</b>：线太松，风筝吃不住风会栽；线太紧，风一顶就翻。</p>' +
+       '<p>线也要挑：小风筝用"缝衣线"，大风筝用"麻线"，绕线工具同样要配。</p>' +
+       '<p>潍坊人把它办成了节日——国际风筝会办了几十届，风筝成了这座城市与世界打交道的名片。</p>' +
+       '<div class="src">资料来源：中国非物质文化遗产网、中国新闻网山东</div>'}
+};
+function openSheet(k){
+  const d = KNOW[k]; if (!d) return;
+  $('#sheetTitle').textContent = d.t;
+  $('#sheetBody').innerHTML = d.h;
+  $('#sheet').classList.add('on');
+  buzz(6);
+}
+function closeSheet(){ $('#sheet').classList.remove('on'); }
+window.openSheet = openSheet; window.closeSheet = closeSheet;
+
+/* ========== 开屏：风线 ========== */
+(function(){
+  const w = $('#wind');
+  for (let i=0;i<9;i++){
+    const s = document.createElement('span');
+    s.style.top = (8 + Math.random()*84) + '%';
+    s.style.opacity = (0.25 + Math.random()*0.5).toFixed(2);
+    s.style.animationDuration = (5 + Math.random()*6).toFixed(1) + 's';
+    s.style.animationDelay = (-Math.random()*8).toFixed(1) + 's';
+    s.style.width = (70 + Math.random()*120) + 'px';
+    w.appendChild(s);
+  }
+})();
+
+/* ========== 第一关：选竹 + 削竹 ========== */
+(function(){
+  const pick = $('#bambooPick'), fb = $('#pickFb'), wrap = $('#bambooWrap'),
+        h2 = $('#h1h2'), hint = $('#h1txt');
+  const FEED = {
+    new:'新竹水分大、纤维没长足，弯到一半就"啪"地裂开。老手不碰当年竹。',
+    old:'虫蛀的老竹看着干，一削里面全是空的，骨架一受力就断。',
+    right:'三年生毛竹纤维密、油性足，削成细条还能弯成弧——这是骨架的底子。'
+  };
+
+  pick.addEventListener('click', e => {
+    const card = e.target.closest('.pick'); if (!card) return;
+    const k = card.dataset.k;
+    if (k === 'right'){
+      card.classList.add('ok');
+      fb.textContent = FEED.right;
+      S.bamboo = '三年生毛竹';
+      buzz(20);
+      setTimeout(() => {
+        pick.style.display = 'none';
+        fb.style.display = 'none';
+        wrap.style.display = 'flex';
+        h2.textContent = '削竹：把一根竹，削到对称';
+        hint.textContent = '用手指在竹条上左右来回摩擦，削掉青皮';
+      }, 900);
+    } else {
+      card.classList.add('bad');
+      fb.textContent = FEED[k];
+      buzz(40);
+      setTimeout(() => card.classList.remove('bad'), 500);
+    }
+  });
+
+  const bamboo = $('#bamboo'), fill = $('#bambooFill'), m1 = $('#m1'),
+        m1txt = $('#m1txt'), n1 = $('#n1'), shavings = $('#shavings'),
+        reveal = $('#frameReveal'), knife = $('#knifeTxt');
+  const NEED = 1100;
+  let p = 0, lastX = null, active = false, doneFlag = false;
+
+  bamboo.addEventListener('pointerdown', e => {
+    if (doneFlag) return;
+    active = true; lastX = e.clientX;
+    bamboo.setPointerCapture(e.pointerId);
+    bamboo.style.cursor = 'grabbing';
+  });
+  bamboo.addEventListener('pointermove', e => {
+    if (!active || doneFlag) return;
+    const d = Math.abs(e.clientX - lastX); lastX = e.clientX;
+    if (d < 0.5) return;
+    p = Math.min(NEED, p + d);
+    render();
+    if (Math.random() > 0.35) shaving(e);
+  });
+  const end = () => { active = false; lastX = null; bamboo.style.cursor = 'grab'; };
+  bamboo.addEventListener('pointerup', end);
+  bamboo.addEventListener('pointercancel', end);
+  bamboo.addEventListener('pointerleave', end);
+
+  function shaving(e){
+    const r = bamboo.getBoundingClientRect();
+    const s = document.createElement('i');
+    s.className = 'shaving';
+    s.style.left = (e.clientX - r.left) + 'px';
+    s.style.top = (e.clientY - r.top) + 'px';
+    s.style.setProperty('--dx', (Math.random()*50-25).toFixed(0)+'px');
+    s.style.setProperty('--dy', (18+Math.random()*30).toFixed(0)+'px');
+    s.style.setProperty('--rot', (Math.random()*360).toFixed(0)+'deg');
+    shavings.appendChild(s);
+    setTimeout(() => s.remove(), 750);
+  }
+  function render(){
+    const pct = Math.round(p / NEED * 100);
+    fill.style.width = pct + '%';
+    m1.style.width = pct + '%';
+    m1txt.textContent = pct + '%';
+    if (pct >= 100 && !doneFlag) finish();
+  }
+  function finish(){
+    doneFlag = true;
+    bamboo.classList.add('done');
+    knife.classList.add('done');
+    knife.textContent = '竹骨削好了，四角等分';
+    hint.textContent = '对称是风筝的第一条命。骨架弯成，四角等分。';
+    buzz(30);
+    reveal.classList.add('show');
+    ['#p1','#p2','#p3'].forEach((id, i) => {
+      const el = document.querySelector(id);
+      const len = el.getTotalLength();
+      el.style.strokeDasharray = len;
+      el.style.strokeDashoffset = len;
+      el.style.transition = 'stroke-dashoffset .9s ease ' + (i*0.22) + 's';
+      requestAnimationFrame(() => { el.style.strokeDashoffset = 0; });
+    });
+    setTimeout(() => {
+      n1.disabled = false;
+      n1.textContent = '骨架成了，下一步：糊';
+    }, 900);
+  }
+})();
+
+/* ========== 第二关：裱糊 ========== */
+(function(){
+  const paper = $('#paper'), box = $('#frameBox'), cloth = $('#cloth'),
+        n2 = $('#n2'), note = $('#matNote');
+  const mats = { juan:'rgba(246,238,215,.75)', zhi:'rgba(230,210,166,.82)', chou:'rgba(250,247,238,.85)' };
+  const notes = {
+    juan:'绢比纸透，翅膀才活；糊蜻蜓用绢，是潍坊的老做法。',
+    zhi:'宣纸吃色好、上手快，但脆，风一大就要破面。',
+    chou:'绸韧、抗抖，龙青鱼的尾巴用它，放上去才抖得起来。'
+  };
+  let dx = 0, dy = 0, dragging = false, sx = 0, sy = 0, placed = false;
+
+  $$('.mat').forEach(m => m.addEventListener('click', () => {
+    if (placed) return;
+    $$('.mat').forEach(x => x.classList.remove('on'));
+    m.classList.add('on');
+    S.mat = m.dataset.mat;
+    paper.className = 'paper paper-' + S.mat;
+    cloth.setAttribute('fill', mats[S.mat]);
+    note.textContent = notes[S.mat];
+    buzz(8);
+  }));
+
+  paper.addEventListener('pointerdown', e => {
+    if (placed) return;
+    dragging = true; sx = e.clientX; sy = e.clientY;
+    paper.setPointerCapture(e.pointerId);
+    paper.style.cursor = 'grabbing';
+  });
+  paper.addEventListener('pointermove', e => {
+    if (!dragging || placed) return;
+    dx = e.clientX - sx; dy = e.clientY - sy;
+    paper.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+  });
+  function drop(){
+    if (!dragging) return;
+    dragging = false;
+    paper.style.cursor = 'grab';
+    const pr = paper.getBoundingClientRect(), br = box.getBoundingClientRect();
+    const pcx = pr.left + pr.width/2, pcy = pr.top + pr.height/2;
+    const bcx = br.left + br.width/2, bcy = br.top + br.height/2;
+    const dist = Math.hypot(pcx - bcx, pcy - bcy);
+    if (dist < 80){
+      placed = true;
+      paper.style.transition = 'transform .3s cubic-bezier(.2,.9,.3,1)';
+      paper.style.transform = 'translate(' + dx + 'px,' + (dy + (bcy - pcy)) + 'px)';
+      setTimeout(() => {
+        paper.style.opacity = '0';
+        box.classList.add('pasted');
+        buzz(25);
+        n2.disabled = false;
+        n2.textContent = '糊平了，下一步：绘';
+        note.textContent = '"糊要平整，四外不沾"——纸面不鼓，风才吃得进去。';
+      }, 240);
+    } else {
+      paper.style.transition = 'transform .3s ease';
+      paper.style.transform = 'translate(0,0)';
+      dx = 0; dy = 0;
+      setTimeout(() => { paper.style.transition = ''; }, 320);
+    }
+  }
+  paper.addEventListener('pointerup', drop);
+  paper.addEventListener('pointercancel', drop);
+})();
+
+/* ========== 第三关：上色 ========== */
+(function(){
+  const regions = $$('#kiteSvg .region'), n3 = $('#n3'), hint = $('#s3 .hint'), desc = $('#meanDesc');
+  const MEAN = {
+    '松鹤延年':'松与鹤都是长寿的意象，老画上最常见的祝寿词。',
+    '双蝶共舞':'蝶谐音"耋"，同样指高寿；双蝶也常被读作姻缘圆满。',
+    '连年有余':'"莲"谐音连，"鱼"谐音余，年年有剩，是丰收的说法。'
+  };
+
+  $$('.sw').forEach(sw => sw.addEventListener('click', () => {
+    $$('.sw').forEach(x => x.classList.remove('on'));
+    sw.classList.add('on');
+    S.cur = sw.dataset.c;
+    buzz(6);
+  }));
+
+  regions.forEach(r => r.addEventListener('click', () => {
+    const k = r.dataset.k;
+    r.setAttribute('fill', S.cur);
+    S.colors[k] = S.cur;
+    if (S.cur !== '#F3E9D2') S.painted.add(k); else S.painted.delete(k);
+    buzz(6);
+    check();
+  }));
+
+  function check(){
+    if (S.painted.size >= 3 && n3.disabled){
+      n3.disabled = false;
+      n3.textContent = '上好色了，下一步：放';
+      hint.textContent = '块色越重，风里越认得出来——这是年画的脾气。';
+      updateMarker();
+    }
+  }
+
+  $$('.means button').forEach(b => b.addEventListener('click', () => {
+    $$('.means button').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    S.meaning = b.dataset.m;
+    desc.textContent = MEAN[S.meaning];
+  }));
+})();
+
+function colorOf(i){ return S.colors[i] || '#F3E9D2'; }
+function updateMarker(){
+  ['mkA','mkB','mkC','mkD'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (el) el.setAttribute('fill', colorOf(i));
+  });
+}
+
+/* ========== 第四关：放风筝 ========== */
+let flyRaf = null, flyOn = false;
+(function(){
+  const play = $('#play'), marker = $('#marker'), band = $('#band'),
+        prog = $('#flyProg'), livesEl = $('#lives'), msg = $('#flyMsg'),
+        windEl = $('#windVal'), n4 = $('#n4'), sky = $('#sky');
+
+  for (let i=0;i<5;i++){
+    const c = document.createElement('div');
+    c.className = 'cloud';
+    c.style.top = (12 + i*17) + '%';
+    c.style.width = (40 + Math.random()*90) + 'px';
+    c.style.animationDuration = (7 + Math.random()*7).toFixed(1) + 's';
+    c.style.animationDelay = (-Math.random()*7).toFixed(1) + 's';
+    sky.appendChild(c);
+  }
+
+  let pos = 50, tgt = 50, t = 0, hold = 0, lives = 3, missT = 0, last = 0;
+
+  function reset(){
+    t = 0; hold = 0; lives = 3; missT = 0; pos = 50; tgt = 50;
+    prog.style.width = '0%';
+    msg.classList.remove('show');
+    n4.disabled = true;
+    livesEl.innerHTML = '<i></i><i></i><i></i>';
+    marker.style.top = '50%';
+  }
+
+  function loop(ts){
+    if (!flyOn) return;
+    const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
+    last = ts; t += dt;
+
+    pos += (tgt - pos) * Math.min(1, dt * 9);
+    marker.style.top = pos + '%';
+
+    const sp = document.getElementById('stringPath');
+    if (sp) sp.setAttribute('d', 'M50 100 Q' + (50 + 16*Math.sin(t*2.2)).toFixed(2) + ' ' +
+      ((100+pos)/2).toFixed(2) + ' 50 ' + pos.toFixed(2));
+
+    const bt = 44 + 32 * Math.sin(t * 0.85);
+    band.style.top = bt + '%';
+    const inside = pos >= bt && pos <= bt + 20;
+
+    windEl.textContent = '风 ' + Math.round(3 + 2 * Math.sin(t * 0.85)) + ' 级';
+
+    if (inside){
+      hold += dt;
+      missT = Math.max(0, missT - dt * 0.6);
+    } else {
+      missT += dt;
+      if (missT > 1.1 && lives > 0){
+        lives--; missT = 0; buzz(40);
+        let h = '';
+        for (let i=0;i<3;i++) h += '<i class="' + (i < lives ? '' : 'off') + '"></i>';
+        livesEl.innerHTML = h;
+        if (lives === 0) return lose();
+      }
+    }
+    prog.style.width = Math.min(100, hold / 12 * 100) + '%';
+    if (hold >= 12) return win();
+    flyRaf = requestAnimationFrame(loop);
+  }
+
+  function win(){
+    flyOn = false; cancelAnimationFrame(flyRaf);
+    msg.innerHTML = '起来了。<br><span style="font-size:13px;color:#c8bda3;font-weight:400">风大收线，风小放线</span>';
+    msg.classList.add('show');
+    n4.disabled = false;
+    n4.textContent = '看一看它的第二人生';
+    buzz([20,40,20]);
+  }
+  function lose(){
+    flyOn = false; cancelAnimationFrame(flyRaf);
+    msg.textContent = '线断了，再来一次';
+    msg.classList.add('show');
+    setTimeout(() => { reset(); startFly(); }, 1400);
+  }
+
+  play.addEventListener('pointerdown', e => {
+    play.setPointerCapture(e.pointerId);
+    play._lastY = e.clientY; play._drag = true;
+  });
+  play.addEventListener('pointermove', e => {
+    if (!play._drag || !flyOn) return;
+    const d = e.clientY - play._lastY; play._lastY = e.clientY;
+    const h = play.getBoundingClientRect().height;
+    tgt = Math.max(2, Math.min(98, tgt + d / h * 100));
+  });
+  const up = () => { play._drag = false; };
+  play.addEventListener('pointerup', up);
+  play.addEventListener('pointercancel', up);
+
+  window.startFly = function(){
+    reset(); updateMarker();
+    flyOn = true; last = performance.now();
+    cancelAnimationFrame(flyRaf);
+    flyRaf = requestAnimationFrame(loop);
+  };
+  window.stopFly = function(){ flyOn = false; cancelAnimationFrame(flyRaf); };
+})();
+
+/* ========== 第六屏：生成纸鸢卡 ========== */
+function drawKiteShape(ctx, cx, cy, s, colors){
+  const top = [cx, cy - s], left = [cx - s*0.8, cy], right = [cx + s*0.8, cy], bottom = [cx, cy + s];
+  const c = [cx, cy];
+  [[top,left,c,colors[0]],[top,right,c,colors[1]],[left,bottom,c,colors[2]],[right,bottom,c,colors[3]]]
+    .forEach(q => {
+      ctx.beginPath();
+      ctx.moveTo(q[0][0], q[0][1]); ctx.lineTo(q[1][0], q[1][1]); ctx.lineTo(q[2][0], q[2][1]);
+      ctx.closePath();
+      ctx.fillStyle = q[3]; ctx.fill();
+      ctx.strokeStyle = '#1B1A18'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.stroke();
+    });
+  ctx.strokeStyle = 'rgba(27,26,24,.55)'; ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(top[0], top[1]); ctx.lineTo(bottom[0], bottom[1]);
+  ctx.moveTo(left[0], left[1]); ctx.lineTo(right[0], right[1]);
+  ctx.stroke();
+  for (let i=0;i<2;i++){
+    const ty = bottom[1] + 26 + i*34;
+    ctx.beginPath();
+    ctx.moveTo(cx, ty); ctx.lineTo(cx-14, ty+16); ctx.lineTo(cx, ty+32); ctx.lineTo(cx+14, ty+16);
+    ctx.closePath();
+    ctx.fillStyle = colors[4] || '#C8322B'; ctx.fill();
+    ctx.strokeStyle = '#1B1A18'; ctx.lineWidth = 3.5; ctx.stroke();
+  }
+  ctx.strokeStyle = '#1B1A18'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(bottom[0], bottom[1]); ctx.lineTo(cx, bottom[1] + 94); ctx.stroke();
+}
+
+function drawCard(){
+  const c = document.getElementById('cardCanvas');
+  const W = 750, H = 1240;
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#F8F1E0'); g.addColorStop(1, '#E8DBBB');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = 'rgba(200,50,43,.7)'; ctx.lineWidth = 2;
+  ctx.strokeRect(30, 30, W-60, H-60);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#8A7A5C';
+  ctx.font = '400 20px "Noto Sans SC", sans-serif';
+  ctx.fillText('国家级非物质文化遗产 · 潍坊风筝制作技艺', W/2, 96);
+
+  ctx.fillStyle = '#1B1A18';
+  ctx.font = '900 60px "Noto Serif SC", serif';
+  ctx.fillText('一只风筝的四道关', W/2, 176);
+
+  ctx.fillStyle = '#8A7A5C';
+  ctx.font = '400 22px "Noto Serif SC", serif';
+  ctx.fillText('扎 · 糊 · 绘 · 放', W/2, 220);
+
+  drawKiteShape(ctx, W/2, 470, 150, [colorOf(0), colorOf(1), colorOf(2), colorOf(3), colorOf(4)]);
+
+  ctx.fillStyle = '#1B1A18';
+  ctx.font = '700 42px "Noto Serif SC", serif';
+  ctx.fillText('我 的 纸 鸢', W/2, 856);
+
+  ctx.fillStyle = '#C8322B';
+  ctx.font = '700 38px "Noto Serif SC", serif';
+  ctx.fillText(S.meaning, W/2, 914);
+
+  const matName = { juan:'绢', zhi:'宣纸', chou:'绸' }[S.mat];
+  const colCount = ['#C8322B','#2C6E7C','#E4AF35','#1B1A18'].filter(x =>
+    Object.values(S.colors).includes(x)).length;
+
+  ctx.fillStyle = '#6B5F49';
+  ctx.font = '500 23px "Noto Sans SC", sans-serif';
+  ctx.fillText('竹材 ' + (S.bamboo || '三年生毛竹') + '　·　面料 ' + matName + '　·　' + (colCount ? '用色 ' + colCount + ' 色' : '素面'), W/2, 972);
+
+  ctx.fillStyle = '#8A7A5C';
+  ctx.font = '400 20px "Noto Sans SC", sans-serif';
+  ctx.fillText('扎要对称 · 糊要平整 · 绘要传神 · 放要高远', W/2, 1018);
+
+  ctx.strokeStyle = 'rgba(138,122,92,.4)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(150, 1054); ctx.lineTo(W-150, 1054); ctx.stroke();
+
+  ctx.fillStyle = '#8A7A5C';
+  ctx.font = '400 19px "Noto Sans SC", sans-serif';
+  ctx.fillText('编号 ' + S.code, W/2, 1096);
+
+  ctx.fillStyle = '#A89676';
+  ctx.font = '400 17px "Noto Sans SC", sans-serif';
+  ctx.fillText('2006 年第一批国家级非物质文化遗产名录', W/2, 1132);
+}
+
+$('#dlBtn').addEventListener('click', () => {
+  const c = document.getElementById('cardCanvas');
+  try{
+    const a = document.createElement('a');
+    a.href = c.toDataURL('image/png');
+    a.download = '我的纸鸢-' + S.meaning + '.png';
+    document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){ alert('请长按图片保存'); }
+});
+</script>
+</body>
+</html>
